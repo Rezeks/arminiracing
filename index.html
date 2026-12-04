@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0c3b43">
+  <title>AR Mini Racing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Russo+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js"></script>
+</head>
+<body>
+<main id="app">
+
+  <!-- ===== Стартовый экран ===== -->
+  <section id="intro" class="screen">
+    <svg class="hero" viewBox="0 0 320 200" role="img" aria-label="Машинка едет по трассе">
+      <rect x="6" y="6" width="308" height="188" rx="30" fill="#2f8f57"/>
+      <rect x="6" y="6" width="308" height="188" rx="30" fill="none" stroke="#ffffff22" stroke-width="2"/>
+      <path id="trk" d="M90 40 H230 A50 50 0 0 1 280 90 V110 A50 50 0 0 1 230 160 H90 A50 50 0 0 1 40 110 V90 A50 50 0 0 1 90 40 Z" fill="#3aa764"/>
+      <use href="#trk" fill="none" stroke="#e63946" stroke-width="44" stroke-dasharray="12 12"/>
+      <use href="#trk" fill="none" stroke="#f6f3e8" stroke-width="44" stroke-dasharray="12 12" stroke-dashoffset="12"/>
+      <use href="#trk" fill="none" stroke="#39404d" stroke-width="36"/>
+      <use href="#trk" fill="none" stroke="#ffd23f" stroke-width="2.5" stroke-dasharray="9 9"/>
+      <rect x="152" y="22" width="6" height="36" fill="#f6f3e8"/>
+      <rect x="152" y="22" width="6" height="6" fill="#111"/><rect x="152" y="34" width="6" height="6" fill="#111"/><rect x="152" y="46" width="6" height="6" fill="#111"/>
+      <g fill="#1f7a45"><circle cx="160" cy="100" r="13"/><circle cx="130" cy="92" r="9"/><circle cx="192" cy="108" r="9"/></g>
+      <g>
+        <rect x="-12" y="-7" width="24" height="14" rx="3.5" fill="#ff5a36"/>
+        <rect x="-3" y="-5" width="9" height="10" rx="2" fill="#8fd9ff"/>
+        <rect x="-14" y="-7" width="3.5" height="14" rx="1" fill="#1a1a1a"/>
+        <circle cx="11" cy="-3.5" r="1.8" fill="#fff3b0"/><circle cx="11" cy="3.5" r="1.8" fill="#fff3b0"/>
+        <animateMotion dur="5.5s" repeatCount="indefinite" rotate="auto" begin="0s"><mpath href="#trk"/></animateMotion>
+      </g>
+    </svg>
+
+    <h1>AR Mini<br>Racing</h1>
+    <p class="lead">Гоночная трасса прямо на вашем столе. Наведите камеру на маркер и держите газ.</p>
+
+    <ol class="steps">
+      <li>Откройте игру на телефоне в Safari или Chrome</li>
+      <li>Покажите камере маркер Hiro: на экране или на бумаге</li>
+      <li>Жмите газ, меняйте полосы и объезжайте конусы</li>
+    </ol>
+
+    <button id="startBtn" class="primary">Открыть трассу</button>
+    <p id="bestWrap" class="record hidden">Лучший круг: <b id="bestIntro">—</b> с</p>
+    <a class="marker-link" href="hiro.png" target="_blank" rel="noopener">Нужен маркер? Открыть Hiro</a>
+    <p class="small">Для AR нужен доступ к камере и соединение HTTPS.</p>
+  </section>
+
+  <!-- ===== Игра ===== -->
+  <section id="game" class="hidden">
+    <div class="topbar">
+      <div class="stat panel"><small>Круги</small><strong id="laps" class="c-yellow">0</strong></div>
+      <div class="stat panel"><small>Время круга</small><strong><span id="lapTime">0.0</span><i> с</i></strong></div>
+      <div class="stat panel"><small>Рекорд</small><strong><span id="best">—</span></strong></div>
+      <button id="exitBtn" class="exit panel" aria-label="Выйти">×</button>
+    </div>
+
+    <div id="hint" class="pill panel" data-state="wait"><i class="dot"></i><span id="hintText">Наведи камеру на маркер Hiro</span></div>
+    <div id="toast" class="toast panel"></div>
+
+    <!-- AR-сцена создаётся скриптом по нажатию кнопки (см. script.js) -->
+    <div id="sceneHost"></div>
+
+    <div id="scan" class="scan"><span></span><span></span><span></span><span></span><p>Найди маркер Hiro</p></div>
+    <div id="fx" class="fx"></div>
+
+    <div class="speedo">
+      <div class="sp-num"><span id="speed">0</span><i> км/ч</i></div>
+      <div id="segs" class="segs"></div>
+    </div>
+
+    <div class="lanes">
+      <button id="laneIn" class="lane">‹ Внутрь</button>
+      <button id="laneOut" class="lane">Наружу ›</button>
+    </div>
+
+    <div class="controls">
+      <button id="brakeBtn" class="control brake">Тормоз</button>
+      <button id="goBtn" class="control gas"><span>Газ</span><small>удерживай</small></button>
+    </div>
+    <div class="tip">Держи маркер в кадре камеры</div>
+  </section>
+</main>
+
+<template id="sceneTpl">
+  <a-scene embedded vr-mode-ui="enabled:false"
+    renderer="logarithmicDepthBuffer:true; precision:medium"
+    arjs="sourceType:webcam; debugUIEnabled:false; trackingMethod:best;">
+    <a-light type="ambient" color="#ffffff" intensity=".9"></a-light>
+    <a-light type="directional" color="#ffffff" intensity=".65" position="1 2 1.5"></a-light>
+
+    <a-marker preset="hiro" id="hiroMarker">
+      <a-entity id="track">
+        <!-- газон, асфальт, внутренний газон (детали трассы добавляет script.js) -->
+        <a-box position="0 .0125 0" width="1" height=".025" depth="1" color="#2f8f57"></a-box>
+        <a-box position="0 .032 0" width=".84" height=".014" depth=".84" color="#3a404c"></a-box>
+        <a-box position="0 .033 0" width=".42" height=".016" depth=".42" color="#3aa764"></a-box>
+        <a-entity id="trackExtras"></a-entity>
+
+        <!-- машинка: перед = +Z -->
+        <a-entity id="car" position="0 .0437 -.315" scale=".65 .65 .65">
+          <a-box position="0 -.0065 0" width=".13" height=".002" depth=".22" material="color:#000;opacity:.3;transparent:true"></a-box>
+          <a-box position="0 .03 0" width=".105" height=".036" depth=".19" color="#e5333f"></a-box>
+          <a-box position="-.055 .018 0" width=".006" height=".012" depth=".14" color="#20242d"></a-box>
+          <a-box position=".055 .018 0" width=".006" height=".012" depth=".14" color="#20242d"></a-box>
+          <a-box position="0 .066 -.015" width=".082" height=".034" depth=".09" color="#1c2c46"></a-box>
+          <a-box position="0 .085 -.015" width=".084" height=".006" depth=".07" color="#e5333f"></a-box>
+          <a-box position="0 .068 .031" width=".07" height=".028" depth=".004" color="#8fd3ff"></a-box>
+          <a-box position="0 .049 0" width=".018" height=".002" depth=".19" color="#ffffff"></a-box>
+          <a-box position="0 .078 -.092" width=".12" height=".006" depth=".03" color="#181c26"></a-box>
+          <a-box position="-.04 .06 -.088" width=".008" height=".03" depth=".008" color="#181c26"></a-box>
+          <a-box position=".04 .06 -.088" width=".008" height=".03" depth=".008" color="#181c26"></a-box>
+          <a-box position="-.034 .034 .096" width=".022" height=".012" depth=".006" material="color:#fff4b0;emissive:#fff4b0;emissiveIntensity:1"></a-box>
+          <a-box position=".034 .034 .096" width=".022" height=".012" depth=".006" material="color:#fff4b0;emissive:#fff4b0;emissiveIntensity:1"></a-box>
+          <a-box position="-.034 .034 -.096" width=".022" height=".012" depth=".006" material="color:#ff2d4d;emissive:#ff2d4d;emissiveIntensity:1"></a-box>
+          <a-box position=".034 .034 -.096" width=".022" height=".012" depth=".006" material="color:#ff2d4d;emissive:#ff2d4d;emissiveIntensity:1"></a-box>
+          <a-cylinder position="-.061 .018 -.058" rotation="0 0 90" radius=".025" height=".02" color="#12151c"></a-cylinder>
+          <a-cylinder position=".061 .018 -.058" rotation="0 0 90" radius=".025" height=".02" color="#12151c"></a-cylinder>
+          <a-cylinder position="-.061 .018 .058" rotation="0 0 90" radius=".025" height=".02" color="#12151c"></a-cylinder>
+          <a-cylinder position=".061 .018 .058" rotation="0 0 90" radius=".025" height=".02" color="#12151c"></a-cylinder>
+          <a-cylinder position="-.063 .018 -.058" rotation="0 0 90" radius=".012" height=".02" color="#aeb7c6"></a-cylinder>
+          <a-cylinder position=".063 .018 -.058" rotation="0 0 90" radius=".012" height=".02" color="#aeb7c6"></a-cylinder>
+          <a-cylinder position="-.063 .018 .058" rotation="0 0 90" radius=".012" height=".02" color="#aeb7c6"></a-cylinder>
+          <a-cylinder position=".063 .018 .058" rotation="0 0 90" radius=".012" height=".02" color="#aeb7c6"></a-cylinder>
+        </a-entity>
+      </a-entity>
+    </a-marker>
+    <a-entity camera></a-entity>
+  </a-scene>
+</template>
+
+<script src="script.js"></script>
+</body>
+</html>
